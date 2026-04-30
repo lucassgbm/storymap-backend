@@ -1,0 +1,99 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model Project {
+  id          String       @id @default(uuid())
+  name        String       @db.VarChar(255)
+  description String?      @db.Text
+  color       String?      @db.VarChar(20)
+  createdAt   DateTime     @default(now()) @map("created_at")
+  updatedAt   DateTime     @updatedAt @map("updated_at")
+  stories     UserStory[]
+  @@map("projects")
+}
+
+model UserStory {
+  id                String             @id @default(uuid())
+  projectId         String             @map("project_id")
+  code              String             @db.VarChar(20)
+  title             String             @db.VarChar(500)
+  asA               String             @map("as_a") @db.VarChar(500)
+  iWant             String             @map("i_want") @db.Text
+  soThat            String             @map("so_that") @db.Text
+  context           String?            @db.Text
+  priority          Priority           @default(MEDIUM)
+  status            Status             @default(TODO)
+  category          String?            @db.VarChar(100)
+  storyPoints       Int?               @map("story_points")
+  createdAt         DateTime           @default(now()) @map("created_at")
+  updatedAt         DateTime           @updatedAt @map("updated_at")
+  project           Project            @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  acceptanceCriteria AcceptanceCriteria[]
+  stakeholders      StoryStakeholder[]
+  bpmDiagrams       BpmDiagram[]
+  @@map("user_stories")
+}
+
+model AcceptanceCriteria {
+  id          String    @id @default(uuid())
+  storyId     String    @map("story_id")
+  description String    @db.Text
+  completed   Boolean   @default(false)
+  order       Int       @default(0)
+  createdAt   DateTime  @default(now()) @map("created_at")
+  story       UserStory @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  @@map("acceptance_criteria")
+}
+
+model Stakeholder {
+  id       String             @id @default(uuid())
+  name     String             @db.VarChar(255)
+  role     String             @db.VarChar(100)
+  email    String?            @db.VarChar(255)
+  color    String?            @db.VarChar(20)
+  initials String?            @db.VarChar(5)
+  stories  StoryStakeholder[]
+  @@map("stakeholders")
+}
+
+model StoryStakeholder {
+  storyId       String      @map("story_id")
+  stakeholderId String      @map("stakeholder_id")
+  story         UserStory   @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  stakeholder   Stakeholder @relation(fields: [stakeholderId], references: [id], onDelete: Cascade)
+  @@id([storyId, stakeholderId])
+  @@map("story_stakeholders")
+}
+
+model BpmDiagram {
+  id        String    @id @default(uuid())
+  storyId   String    @map("story_id")
+  name      String?   @db.VarChar(255)
+  nodes     Json
+  edges     Json
+  generated Boolean   @default(true)
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  story     UserStory @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  @@map("bpm_diagrams")
+}
+
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum Status {
+  TODO
+  IN_PROGRESS
+  IN_REVIEW
+  DONE
+}
